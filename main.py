@@ -25,19 +25,20 @@ PEERS = tuple(
 )
 
 
-def assign(cand, i, d):
-    """Digit d is fixed at cell i (cand[i] already is that single bit)."""
-    bit = 1 << d
-    for p in PEERS[i]:
-        m = cand[p]
-        if m & bit:
-            m ^= bit
-            if not m:
-                return False
-            cand[p] = m
-            if m & (m - 1) == 0:
-                if not assign(cand, p, m.bit_length() - 1):
+def assign(cand, i, bit):
+    """Digit bit is fixed at cell i: strip it from every peer, cascading singles."""
+    stack = [(i, bit)]
+    while stack:
+        j, b = stack.pop()
+        for p in PEERS[j]:
+            m = cand[p]
+            if m & b:
+                m ^= b
+                if not m:
                     return False
+                cand[p] = m
+                if m & (m - 1) == 0:
+                    stack.append((p, m))
     return True
 
 
@@ -61,7 +62,7 @@ def search(cand):
         m ^= b
         c2 = cand.copy()
         c2[best] = b
-        if assign(c2, best, b.bit_length() - 1) and search(c2):
+        if assign(c2, best, b) and search(c2):
             cand[:] = c2
             return True
     return False
@@ -90,7 +91,7 @@ def solve_one(s):
         if not given[i]:
             m = cand[i]
             if m and (m & (m - 1)) == 0:
-                if not assign(cand, i, m.bit_length() - 1):
+                if not assign(cand, i, m):
                     raise ValueError("inconsistent puzzle")
     search(cand)
     return "".join(chr(48 + cand[i].bit_length() - 1) for i in range(81))
